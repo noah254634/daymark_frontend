@@ -78,7 +78,7 @@ export default function CommentForm({ articleId, parentCommentId = null, onSucce
             value={fields.guestName}
             onChange={handleChange}
             error={errors.guestName}
-            placeholder="Jane Doe"
+            placeholder="Your name"
           />
           <Input
             label="Your email"
@@ -87,7 +87,7 @@ export default function CommentForm({ articleId, parentCommentId = null, onSucce
             value={fields.guestEmail}
             onChange={handleChange}
             error={errors.guestEmail}
-            placeholder="jane@example.com"
+            placeholder="you@example.com"
             helperText="Won't be published."
           />
         </div>
