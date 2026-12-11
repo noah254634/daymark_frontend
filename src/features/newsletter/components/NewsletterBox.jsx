@@ -38,10 +38,10 @@ export default function NewsletterBox({ variant = 'inline' }) {
           <CheckCircle size={32} className="text-green-500" />
           <div>
             <p className="font-serif text-lg font-semibold text-[var(--color-ink)]">
-              You&apos;re subscribed!
+              Interest recorded
             </p>
             <p className="text-sm text-gray-500 mt-1">
-              Check your inbox to confirm your subscription.
+              Email delivery is not active yet, so no email will be sent.
             </p>
           </div>
         </div>
@@ -57,10 +57,10 @@ export default function NewsletterBox({ variant = 'inline' }) {
         </div>
         <div>
           <p className="font-serif text-base font-semibold text-[var(--color-ink)]">
-            Stay informed. Get Daymark Daily.
+            Get Daymark email updates
           </p>
           <p className="text-xs text-gray-500">
-            Africa&apos;s stories, global context — in your inbox every morning.
+            Register your interest. Email delivery is not active yet.
           </p>
         </div>
       </div>
@@ -83,7 +83,7 @@ export default function NewsletterBox({ variant = 'inline' }) {
           disabled={status === 'loading'}
           className="shrink-0"
         >
-          {status === 'loading' ? 'Subscribing…' : 'Subscribe free'}
+          {status === 'loading' ? 'Registering…' : 'Register interest'}
         </Button>
       </form>
 

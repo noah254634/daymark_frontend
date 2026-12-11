@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Eye,
   FileText,
@@ -27,8 +27,8 @@ const STATUS_STYLES = {
   ARCHIVED: 'bg-gray-100 text-gray-700',
 };
 
-function StatCard({ icon, label, value, detail }) {
-  return (
+function StatCard({ icon, label, value, detail, to }) {
+  const content = (
     <div className="bg-white border border-gray-200 rounded-sm p-4 sm:p-5 flex items-start gap-3">
       <div className="p-2 bg-[var(--color-savanna)]/10 rounded-xs text-[var(--color-savanna)]">
         {icon}
@@ -42,6 +42,9 @@ function StatCard({ icon, label, value, detail }) {
       </div>
     </div>
   );
+  return to
+    ? <Link to={to} className="block rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--color-savanna)]">{content}</Link>
+    : content;
 }
 
 function ArticleStatus({ status }) {
@@ -76,7 +79,9 @@ function formatDuration(seconds = 0) {
 }
 
 export default function DashboardPage() {
-  const { user, isAdmin, isEditor } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const location = useLocation();
+  const isSubmitter = user?.role === 'EDITOR';
   const [summary, setSummary] = useState(null);
   const [stats, setStats] = useState(EMPTY_STATS);
   const [recentArticles, setRecentArticles] = useState([]);
@@ -185,7 +190,7 @@ export default function DashboardPage() {
       icon: <FileText size={19} />,
       label: 'Articles',
       value: loading ? '…' : summary.content.total.toLocaleString(),
-      detail: `${summary.content.byStatus.PUBLISHED} published · ${summary.content.byStatus.DRAFT} drafts · ${summary.content.byStatus.IN_REVIEW} in review`,
+      detail: `${summary.content.byStatus.PUBLISHED} published · ${summary.content.byStatus.DRAFT} drafts · ${summary.content.byStatus.IN_REVIEW} in review · ${summary.content.byStatus.SCHEDULED} scheduled · ${summary.content.byStatus.ARCHIVED} archived`,
     },
     {
       icon: <MessageSquare size={19} />,
@@ -201,15 +206,16 @@ export default function DashboardPage() {
     },
     {
       icon: <Eye size={19} />,
-      label: 'Pageviews',
+      label: 'Lifetime pageviews',
       value: loading ? '…' : summary.content.totalViews.toLocaleString(),
       detail: `${summary.content.totalUniqueReaders.toLocaleString()} unique readers · ${formatDuration(summary.content.averageReadSeconds)} average read`,
     },
     {
       icon: <Mail size={19} />,
-      label: 'Active subscribers',
-      value: loading ? '…' : summary.newsletter.active.toLocaleString(),
-      detail: `${summary.newsletter.total} subscriptions total`,
+      label: 'Email signups',
+      value: loading ? '…' : summary.newsletter.total.toLocaleString(),
+      detail: `${summary.newsletter.byStatus.PENDING} pending · ${summary.newsletter.active} active · ${summary.newsletter.byStatus.UNSUBSCRIBED} unsubscribed`,
+      to: '/newsroom/subscribers',
     },
     {
       icon: <Image size={19} />,
@@ -244,6 +250,11 @@ export default function DashboardPage() {
           {error}
         </div>
       )}
+      {isSubmitter && location.state?.notice && (
+        <div className="bg-green-50 border border-green-200 text-green-700 text-sm px-4 py-3 rounded-xs" role="status">
+          {location.state.notice}
+        </div>
+      )}
 
       {isAdmin ? (
         <>
@@ -262,7 +273,7 @@ export default function DashboardPage() {
         </>
       ) : (
         <section aria-label="Your article overview" className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <StatCard icon={<FileText size={19} />} label="Your articles" value={loading ? '…' : stats.total} />
+          <StatCard icon={<FileText size={19} />} label={isSubmitter ? 'Your submissions' : 'Your articles'} value={loading ? '…' : stats.total} />
           <StatCard icon={<Eye size={19} />} label="Published" value={loading ? '…' : stats.published} />
           <StatCard icon={<PenLine size={19} />} label="Drafts" value={loading ? '…' : stats.drafts} />
           <StatCard icon={<MessageSquare size={19} />} label="In review" value={loading ? '…' : stats.inReview} />
@@ -377,6 +388,9 @@ export default function DashboardPage() {
           <Link to="/newsroom/users" className="dashboard-quick-link">
             <Users size={15} /> Manage staff
           </Link>
+          <Link to="/newsroom/subscribers" className="dashboard-quick-link">
+            <Mail size={15} /> View email signups
+          </Link>
         </div>
       )}
 
@@ -384,9 +398,13 @@ export default function DashboardPage() {
         <div className="flex items-center justify-between gap-3 mb-4">
           <div>
             <h2 className="font-serif text-lg font-semibold text-[var(--color-ink)]">
-              Recent articles
+              {isSubmitter ? 'My submissions' : 'Recent articles'}
             </h2>
-            <p className="text-xs text-gray-500 mt-0.5">Edit, review, or remove newsroom content.</p>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {isSubmitter
+                ? 'Track your article status. Submitted articles cannot be edited.'
+                : 'Edit, review, or remove newsroom content.'}
+            </p>
           </div>
           <Link to="/newsroom/editor" className="text-xs font-semibold text-[var(--color-savanna)] hover:underline">
             Create article
@@ -408,7 +426,9 @@ export default function DashboardPage() {
                 <tr>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Title</th>
                   <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Engagement</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    {isSubmitter ? 'Updated' : 'Engagement'}
+                  </th>
                   <th className="px-4 py-3" />
                 </tr>
               </thead>
@@ -420,24 +440,30 @@ export default function DashboardPage() {
                     </td>
                     <td className="px-4 py-3"><ArticleStatus status={article.status} /></td>
                     <td className="px-4 py-3 text-gray-500">
-                      <span className="block">{(article.viewCount ?? 0).toLocaleString()} views</span>
-                      <span className="text-xs text-gray-400">
-                        {(article.uniqueReaderCount ?? 0).toLocaleString()} unique · {formatDuration(
-                          article.readSessionCount
-                            ? (article.totalReadSeconds ?? 0) / article.readSessionCount
-                            : 0
-                        )} avg
-                      </span>
+                      {isSubmitter ? formatRelativeTime(article.updatedAt || article.createdAt) : (
+                        <>
+                          <span className="block">{(article.viewCount ?? 0).toLocaleString()} views</span>
+                          <span className="text-xs text-gray-400">
+                            {(article.uniqueReaderCount ?? 0).toLocaleString()} unique · {formatDuration(
+                              article.readSessionCount
+                                ? (article.totalReadSeconds ?? 0) / article.readSessionCount
+                                : 0
+                            )} avg
+                          </span>
+                        </>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex items-center gap-3">
-                        <Link
-                          to={`/newsroom/editor?id=${article._id}`}
-                          className="inline-flex items-center gap-1 text-xs text-[var(--color-savanna)] hover:underline"
-                        >
-                          <PenLine size={13} /> Edit
-                        </Link>
-                        {(isAdmin || isEditor) && article.status !== 'ARCHIVED' && (
+                        {(isAdmin || (!isSubmitter || article.status === 'DRAFT')) && (
+                          <Link
+                            to={`/newsroom/editor?id=${article._id}`}
+                            className="inline-flex items-center gap-1 text-xs text-[var(--color-savanna)] hover:underline"
+                          >
+                            <PenLine size={13} /> {isSubmitter ? 'Continue draft' : 'Edit'}
+                          </Link>
+                        )}
+                        {isAdmin && article.status !== 'ARCHIVED' && (
                           <button
                             type="button"
                             disabled={actingId === article._id}

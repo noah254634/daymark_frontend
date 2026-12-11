@@ -4,14 +4,13 @@ import { ArrowRight } from "lucide-react";
 import { articleApi } from "../services/articleApi.js";
 import HeroStory from "../components/HeroStory.jsx";
 import ArticleCard from "../components/ArticleCard.jsx";
-import TrendingRadar from "../components/TrendingRadar.jsx";
+import { formatLocalDateTime } from "../../../utils/formatDate.js";
 
 const toArticleList = (response) =>
     Array.isArray(response) ? response : response?.articles ?? [];
 
 export const ArticleFeed = () => {
     const [featured, setFeatured] = useState([]);
-    const [trending, setTrending] = useState([]);
     const [latest, setLatest] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -19,28 +18,27 @@ export const ArticleFeed = () => {
     useEffect(() => {
         let isCurrent = true;
 
-        const fetchFeed = async () => {
-            try {
-                const [featuredRes, latestRes, trendingRes] = await Promise.all([
-                    articleApi.getFeaturedArticles(6),
-                    articleApi.getArticles({ limit: 12 }),
-                    articleApi.getArticles({ limit: 5, sortBy: "viewCount", order: "desc" })
-                ]);
-
-                if (!isCurrent) return;
-                setFeatured(toArticleList(featuredRes));
-                setLatest(toArticleList(latestRes));
-                setTrending(toArticleList(trendingRes));
-            } catch (err) {
-                if (isCurrent) {
-                    setError(err?.message || "We couldn't load the latest stories.");
-                }
-            } finally {
-                if (isCurrent) setLoading(false);
+        const reportError = (err) => {
+            if (isCurrent) {
+                setError((current) => current || err?.message || "We couldn't load the latest stories.");
             }
         };
 
-        fetchFeed();
+        articleApi.getArticles({ limit: 12 })
+            .then((response) => {
+                if (isCurrent) setLatest(toArticleList(response));
+            })
+            .catch(reportError)
+            .finally(() => {
+                if (isCurrent) setLoading(false);
+            });
+
+        articleApi.getFeaturedArticles(6)
+            .then((response) => {
+                if (isCurrent) setFeatured(toArticleList(response));
+            })
+            .catch(reportError);
+
         return () => {
             isCurrent = false;
         };
@@ -50,7 +48,8 @@ export const ArticleFeed = () => {
     const latestStories = latest
         .filter((article) => article._id !== leadStory?._id)
         .slice(0, 8);
-    const today = new Date().toLocaleDateString("en", {
+    const now = new Date();
+    const today = now.toLocaleDateString("en", {
         weekday: "long",
         month: "long",
         day: "numeric"
@@ -68,7 +67,7 @@ export const ArticleFeed = () => {
                 </div>
                 <div className="hub-date" aria-label={`Today's edition: ${today}`}>
                     <span>Today&apos;s edition</span>
-                    <time dateTime={new Date().toISOString().slice(0, 10)}>{today}</time>
+                    <time dateTime={formatLocalDateTime(now)}>{today}</time>
                 </div>
             </section>
 
@@ -101,7 +100,6 @@ export const ArticleFeed = () => {
                 </section>
 
                 <aside className="hub-aside" aria-label="More ways to explore">
-                    <TrendingRadar articles={trending} />
                     <div className="hub-discover-card">
                         <p className="hub-kicker">Go deeper</p>
                         <h2>More than headlines.</h2>

@@ -1,22 +1,40 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './features/auth/context/AuthContext';
 import ProtectedRoute from './features/auth/components/ProtectedRoute';
-import LoginForm from './features/auth/components/LoginForm';
 import Masthead from './components/layout/Masthead';
 import Navbar from './components/layout/Navbar';
 import Ticker from './components/layout/Ticker';
 import Footer from './components/layout/Footer';
-import AdminLayout from './components/layout/AdminLayout';
-import HomePage from './pages/public/HomePage';
-import ArticlePage from './pages/public/ArticlePage';
-import AuthorPage from './pages/public/AuthorPage';
-import CategoryPage from './pages/public/CategoryPage';
-import SearchPage from './pages/public/SearchPage';
-import DashboardPage from './pages/admin/DashboardPage';
-import EditorPage from './pages/admin/EditorPage';
-import MediaLibraryPage from './pages/admin/MediaLibraryPage';
-import ModerationPage from './pages/admin/ModerationPage';
-import UsersPage from './pages/admin/UsersPage';
+
+const LoginForm = lazy(() => import('./features/auth/components/LoginForm'));
+const AdminLayout = lazy(() => import('./components/layout/AdminLayout'));
+const HomePage = lazy(() => import('./pages/public/HomePage'));
+const ArticlePage = lazy(() => import('./pages/public/ArticlePage'));
+const AuthorPage = lazy(() => import('./pages/public/AuthorPage'));
+const CategoryPage = lazy(() => import('./pages/public/CategoryPage'));
+const SearchPage = lazy(() => import('./pages/public/SearchPage'));
+const NotFoundPage = lazy(() => import('./pages/public/NotFoundPage'));
+const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
+const EditorPage = lazy(() => import('./pages/admin/EditorPage'));
+const MediaLibraryPage = lazy(() => import('./pages/admin/MediaLibraryPage'));
+const ModerationPage = lazy(() => import('./pages/admin/ModerationPage'));
+const UsersPage = lazy(() => import('./pages/admin/UsersPage'));
+const SubscribersPage = lazy(() => import('./pages/admin/SubscribersPage'));
+
+function RouteLoader({ children }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="max-w-7xl mx-auto px-4 py-10" role="status">
+          Loading page...
+        </div>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
 
 function PublicLayout() {
   return (
@@ -38,14 +56,15 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<PublicLayout />}>
-            <Route index element={<HomePage />} />
-            <Route path="article/:slug" element={<ArticlePage />} />
-            <Route path="author/:slug" element={<AuthorPage />} />
-            <Route path="category/:slug" element={<CategoryPage />} />
-            <Route path="search" element={<SearchPage />} />
+            <Route index element={<RouteLoader><HomePage /></RouteLoader>} />
+            <Route path="article/:slug" element={<RouteLoader><ArticlePage /></RouteLoader>} />
+            <Route path="author/:slug" element={<RouteLoader><AuthorPage /></RouteLoader>} />
+            <Route path="category/:slug" element={<RouteLoader><CategoryPage /></RouteLoader>} />
+            <Route path="search" element={<RouteLoader><SearchPage /></RouteLoader>} />
+            <Route path="*" element={<RouteLoader><NotFoundPage /></RouteLoader>} />
           </Route>
 
-          <Route path="newsroom/login" element={<LoginForm />} />
+          <Route path="newsroom/login" element={<RouteLoader><LoginForm /></RouteLoader>} />
           <Route
             element={
               <ProtectedRoute
@@ -53,19 +72,23 @@ export default function App() {
               />
             }
           >
-            <Route path="newsroom" element={<AdminLayout />}>
-              <Route index element={<DashboardPage />} />
-              <Route path="editor" element={<EditorPage />} />
-              <Route path="media" element={<MediaLibraryPage />} />
-              <Route path="moderation" element={<ModerationPage />} />
+            <Route path="newsroom" element={<RouteLoader><AdminLayout /></RouteLoader>}>
+              <Route index element={<RouteLoader><DashboardPage /></RouteLoader>} />
+              <Route path="editor" element={<RouteLoader><EditorPage /></RouteLoader>} />
+              <Route element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN', 'JOURNALIST']} />}>
+                <Route path="media" element={<RouteLoader><MediaLibraryPage /></RouteLoader>} />
+              </Route>
               <Route element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN']} />}>
-                <Route path="users" element={<UsersPage />} />
+                <Route path="moderation" element={<RouteLoader><ModerationPage /></RouteLoader>} />
+                <Route path="subscribers" element={<RouteLoader><SubscribersPage /></RouteLoader>} />
+              </Route>
+              <Route element={<ProtectedRoute roles={['SUPER_ADMIN', 'ADMIN']} />}>
+                <Route path="users" element={<RouteLoader><UsersPage /></RouteLoader>} />
               </Route>
             </Route>
           </Route>
           <Route path="login" element={<Navigate to="/newsroom/login" replace />} />
           <Route path="admin/*" element={<Navigate to="/newsroom" replace />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

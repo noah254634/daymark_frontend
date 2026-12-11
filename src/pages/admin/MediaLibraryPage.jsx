@@ -10,36 +10,67 @@ export default function MediaLibraryPage() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
+  const [total, setTotal] = useState(0);
   const [showUploader, setShowUploader] = useState(false);
   const [deleting, setDeleting] = useState(null);
+  const [error, setError] = useState('');
+  const [deleteError, setDeleteError] = useState('');
 
   const fetchMedia = async (p = 1) => {
-    setLoading(true);
     try {
       const res = await getMediaList({ page: p, limit: 30, isActive: true });
       const items = Array.isArray(res) ? res : res?.media ?? [];
+      setError('');
       setMedia((prev) => (p === 1 ? items : [...prev, ...items]));
-      setHasMore(items.length === 30);
+      setTotal(res?.meta?.total ?? items.meta?.total ?? items.length);
+      setHasMore(res?.meta?.hasNextPage ?? items.meta?.hasNextPage ?? items.length === 30);
+      setPage(p);
+    } catch (err) {
+      setError(err?.message || 'Could not load media files.');
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { fetchMedia(1); }, []);
+  useEffect(() => {
+    let isCurrent = true;
+    getMediaList({ page: 1, limit: 30, isActive: true })
+      .then((res) => {
+        if (!isCurrent) return;
+        const items = Array.isArray(res) ? res : res?.media ?? [];
+        setError('');
+        setMedia(items);
+        setTotal(res?.meta?.total ?? items.meta?.total ?? items.length);
+        setHasMore(res?.meta?.hasNextPage ?? items.meta?.hasNextPage ?? items.length === 30);
+      })
+      .catch((err) => {
+        if (isCurrent) setError(err?.message || 'Could not load media files.');
+      })
+      .finally(() => {
+        if (isCurrent) setLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
 
   const handleUploaded = (item) => {
     setMedia((prev) => [item, ...prev]);
+    setTotal((current) => current + 1);
     setShowUploader(false);
   };
 
   const handleDelete = async (id) => {
     if (!window.confirm('Delete this media file? This cannot be undone.')) return;
     setDeleting(id);
+    setDeleteError('');
     try {
       await deleteMedia(id);
       setMedia((prev) => prev.filter((m) => m._id !== id));
-    } catch {
-      alert('Could not delete file. It may be in use.');
+      setTotal((current) => Math.max(0, current - 1));
+    } catch (err) {
+      setDeleteError(err?.message || 'Could not delete this file. It may be in use.');
     } finally {
       setDeleting(null);
     }
@@ -48,7 +79,10 @@ export default function MediaLibraryPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-ink)]">Media Library</h1>
+        <div>
+          <h1 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-ink)]">Media Library</h1>
+          <p className="mt-1 text-sm text-gray-500">{total.toLocaleString()} active media assets</p>
+        </div>
         <Button variant="savanna" onClick={() => setShowUploader((p) => !p)} className="shrink-0">
           <Upload size={15} className="mr-1.5" />
           Upload
@@ -59,6 +93,29 @@ export default function MediaLibraryPage() {
         <div className="bg-white border border-gray-200 rounded-sm p-6">
           <R2Uploader onUploaded={handleUploaded} />
         </div>
+      )}
+
+      {error && (
+        <div className="flex items-center justify-between gap-4 rounded-xs border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          <span>{error}</span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setLoading(true);
+              setError('');
+              fetchMedia(1);
+            }}
+          >
+            Retry
+          </Button>
+        </div>
+      )}
+      {deleteError && (
+        <p className="rounded-xs border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          {deleteError}
+        </p>
       )}
 
       {/* Grid */}
@@ -88,9 +145,10 @@ export default function MediaLibraryPage() {
                     {item.originalName}
                   </span>
                   <button
+                    type="button"
                     onClick={() => handleDelete(item._id)}
                     disabled={deleting === item._id}
-                    aria-label="Delete"
+                    aria-label={`Delete ${item.originalName}`}
                     className="text-white/80 hover:text-red-400 transition-colors"
                   >
                     <Trash2 size={14} />
@@ -100,17 +158,21 @@ export default function MediaLibraryPage() {
             ))}
       </div>
 
-      {!loading && media.length === 0 && (
+      {!loading && media.length === 0 && !error && (
         <p className="text-sm text-gray-400 text-center py-16">
           No media files yet. Upload your first image above.
         </p>
       )}
 
-      {hasMore && !loading && (
+      {hasMore && !loading && !error && (
         <div className="text-center">
           <Button
             variant="outline"
-            onClick={() => { const next = page + 1; setPage(next); fetchMedia(next); }}
+            onClick={() => {
+              setLoading(true);
+              setError('');
+              fetchMedia(page + 1);
+            }}
           >
             Load more
           </Button>

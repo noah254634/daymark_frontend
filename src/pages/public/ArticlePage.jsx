@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useLocation, useParams, Navigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation, useParams } from 'react-router-dom';
 import { getArticleByIdOrSlug } from '../../features/articles/services/articleApi';
 import ArticleReader from '../../features/articles/components/ArticleReader';
 import { ArticleEngagementTracker } from '../../features/articles/hooks/useArticleEngagement';
 import CommentList from '../../features/comments/components/CommentList';
 import NewsletterBox from '../../features/newsletter/components/NewsletterBox';
 import { HeroSkeleton } from '../../components/ui/Skeleton';
+import SEOHead from '../../components/SEOHead';
+import NotFoundPage from './NotFoundPage';
 
 export default function ArticlePage() {
   const { slug } = useParams();
@@ -15,19 +17,6 @@ export default function ArticlePage() {
   const article = loading ? null : result.article;
   const notFound = !loading && result.notFound;
   const error = !loading ? result.error : '';
-
-  const handleEngagementMetrics = useCallback((articleId, metrics) => {
-    if (!metrics?.counted) return;
-    setResult((current) => {
-      if (current?.article?._id !== articleId) return current;
-      const viewCount = metrics.viewCount ?? current.article.viewCount;
-      if (viewCount === current.article.viewCount) return current;
-      return {
-        ...current,
-        article: { ...current.article, viewCount },
-      };
-    });
-  }, []);
 
   useEffect(() => {
     if (!slug) return;
@@ -39,7 +28,7 @@ export default function ArticlePage() {
       })
       .catch((err) => {
         if (!isCurrent) return;
-        const missing = err?.response?.status === 404 || err?.message === 'Article not found';
+        const missing = err?.status === 404 || err?.message === 'Article not found';
         setResult({
           slug,
           article: null,
@@ -52,7 +41,7 @@ export default function ArticlePage() {
     };
   }, [slug]);
 
-  if (notFound) return <Navigate to="/" replace />;
+  if (notFound) return <NotFoundPage story />;
 
   if (loading) {
     return (
@@ -74,12 +63,41 @@ export default function ArticlePage() {
 
   if (!article) return null;
 
+  const title = article.seo?.metaTitle || article.title;
+  const description = article.seo?.metaDescription || article.excerpt;
+  const url = `${window.location.origin}${location.pathname}`;
+  const image = article.featuredImage?.publicUrl;
+
   return (
     <>
+      <SEOHead
+        title={`${title} | Daymark`}
+        description={description}
+        url={url}
+        image={image}
+        type="article"
+        structuredData={{
+          '@context': 'https://schema.org',
+          '@type': 'NewsArticle',
+          headline: article.title,
+          description,
+          mainEntityOfPage: url,
+          datePublished: article.publishedAt,
+          dateModified: article.updatedAt || article.publishedAt,
+          author: {
+            '@type': 'Person',
+            name: article.byline || 'Daymark Editorial',
+          },
+          publisher: {
+            '@type': 'Organization',
+            name: 'Daymark',
+          },
+          ...(image ? { image: [image] } : {}),
+        }}
+      />
       <ArticleEngagementTracker
         key={`${article._id}:${location.key}`}
         articleId={article._id}
-        onMetrics={handleEngagementMetrics}
       />
       <ArticleReader article={article} />
 

@@ -23,6 +23,8 @@ export const ArticleCard = ({ article, layout = "vertical", showImage = true, ra
                             <img
                                 src={featuredImage.publicUrl}
                                 alt={featuredImage.altText || title}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                             />
                         </div>
@@ -68,6 +70,8 @@ export const ArticleCard = ({ article, layout = "vertical", showImage = true, ra
                         <img
                             src={featuredImage.publicUrl}
                             alt={featuredImage.altText || title}
+                            loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                     ) : (

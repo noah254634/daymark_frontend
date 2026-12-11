@@ -9,22 +9,28 @@ const STATUS_COLORS = {
   REJECTED: 'bg-red-100 text-red-700',
   SPAM: 'bg-gray-200 text-gray-500',
 };
+const PAGE_SIZE = 50;
 
 export default function ModerationPage() {
   const [comments, setComments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('APPROVED');
+  const [filter, setFilter] = useState('PENDING');
+  const [page, setPage] = useState(1);
+  const [meta, setMeta] = useState(null);
   const [acting, setActing] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let isCurrent = true;
-    commentApi.getAllComments({ status: filter, limit: 50 })
+    commentApi.getAllComments({ status: filter, page, limit: PAGE_SIZE })
       .then((res) => {
-        if (isCurrent) setComments(Array.isArray(res) ? res : res?.comments ?? []);
+        if (!isCurrent) return;
+        const items = Array.isArray(res) ? res : res?.comments ?? [];
+        setComments(items);
+        setMeta(res?.meta ?? items.meta ?? null);
       })
-      .catch(() => {
-        if (isCurrent) setError('Could not load comments.');
+      .catch((err) => {
+        if (isCurrent) setError(err?.message || 'Could not load comments.');
       })
       .finally(() => {
         if (isCurrent) setLoading(false);
@@ -33,15 +39,21 @@ export default function ModerationPage() {
     return () => {
       isCurrent = false;
     };
-  }, [filter]);
+  }, [filter, page]);
 
   const changeStatus = async (id, status) => {
     setActing(id);
+    setError('');
     try {
       await commentApi.updateCommentStatus(id, status);
-      setComments((prev) => prev.filter((c) => c._id !== id));
-    } catch {
-      alert('Could not update comment status.');
+      const remaining = comments.filter((comment) => comment._id !== id);
+      setComments(remaining);
+      setMeta((current) => current
+        ? { ...current, total: Math.max(0, current.total - 1) }
+        : current);
+      if (remaining.length === 0 && page > 1) setPage((current) => current - 1);
+    } catch (err) {
+      setError(err?.message || 'Could not update comment status.');
     } finally {
       setActing(null);
     }
@@ -49,7 +61,10 @@ export default function ModerationPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-ink)]">Comment Moderation</h1>
+      <header>
+        <h1 className="font-serif text-xl sm:text-2xl font-bold text-[var(--color-ink)]">Comment Moderation</h1>
+        <p className="mt-1 text-sm text-gray-500">New reader comments require approval before appearing publicly.</p>
+      </header>
 
       {/* Filter tabs */}
       <div className="flex gap-2 flex-wrap">
@@ -60,6 +75,7 @@ export default function ModerationPage() {
               if (filter === s) return;
               setLoading(true);
               setError('');
+              setPage(1);
               setFilter(s);
             }}
             className={[
@@ -74,6 +90,12 @@ export default function ModerationPage() {
         ))}
       </div>
 
+      {error && (
+        <p className="rounded-xs border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+          {error}
+        </p>
+      )}
+
       {/* Table */}
       <div className="bg-white border border-gray-200 rounded-sm overflow-hidden">
         {loading ? (
@@ -82,8 +104,6 @@ export default function ModerationPage() {
               <div key={i} className="h-14 bg-gray-100 animate-pulse rounded-xs" />
             ))}
           </div>
-        ) : error ? (
-          <p className="p-8 text-sm text-center text-red-600" role="alert">{error}</p>
         ) : comments.length === 0 ? (
           <p className="p-8 text-sm text-center text-gray-400">
             No {filter.toLowerCase()} comments.
@@ -110,8 +130,18 @@ export default function ModerationPage() {
                     </div>
                     <p className="text-sm text-gray-700 leading-relaxed line-clamp-3">{c.body}</p>
                     {c.article && (
-                      <p className="text-xs text-gray-400 mt-1 truncate">
-                        On: {c.article?.title ?? c.article}
+                      <p className="text-xs text-gray-500 mt-1 truncate">
+                        On:{' '}
+                        {c.article.slug ? (
+                          <a
+                            href={`/article/${c.article.slug}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="hover:text-[var(--color-savanna)] hover:underline"
+                          >
+                            {c.article.title}
+                          </a>
+                        ) : c.article.title || String(c.article)}
                       </p>
                     )}
                   </div>
@@ -155,6 +185,38 @@ export default function ModerationPage() {
           </div>
         )}
       </div>
+
+      {!loading && meta && (
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-gray-500">
+            {meta.total.toLocaleString()} {filter.toLowerCase()} comments · Page {meta.page} of {meta.totalPages}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!meta.hasPrevPage}
+              onClick={() => {
+                setLoading(true);
+                setPage((current) => Math.max(1, current - 1));
+              }}
+            >
+              Previous
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!meta.hasNextPage}
+              onClick={() => {
+                setLoading(true);
+                setPage((current) => current + 1);
+              }}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

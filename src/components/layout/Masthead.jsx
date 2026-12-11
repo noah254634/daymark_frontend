@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import { Compass } from "lucide-react";
+import { formatLocalDateTime } from "../../utils/formatDate.js";
 
 export const Masthead = () => {
-    const today = new Date().toLocaleDateString("en-US", {
+    const now = new Date();
+    const today = now.toLocaleDateString("en-US", {
         weekday: "long",
         month: "short",
         day: "numeric",
@@ -19,7 +21,7 @@ export const Masthead = () => {
                 </Link>
                 <div className="masthead-edition">
                     <span className="masthead-edition-label">Global edition</span>
-                    <time dateTime={new Date().toISOString().slice(0, 10)}>{today}</time>
+                    <time dateTime={formatLocalDateTime(now)}>{today}</time>
                 </div>
             </div>
         </header>

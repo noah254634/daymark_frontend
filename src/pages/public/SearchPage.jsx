@@ -5,42 +5,82 @@ import ArticleCard from '../../features/articles/components/ArticleCard';
 import { ArticleCardSkeleton } from '../../components/ui/Skeleton';
 import useDebounce from '../../hooks/useDebounce';
 import { Search } from 'lucide-react';
+import SEOHead from '../../components/SEOHead';
 
 export default function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get('q') ?? '';
+  const tag = searchParams.get('tag')?.trim() ?? '';
   const debouncedQuery = useDebounce(query, 350);
 
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(false);
   const [total, setTotal] = useState(0);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!debouncedQuery.trim()) {
+    let isCurrent = true;
+    const searchText = debouncedQuery.trim();
+    if (!searchText && !tag) {
       setArticles([]);
       setTotal(0);
-      return;
+      setError('');
+      setLoading(false);
+      return () => {
+        isCurrent = false;
+      };
     }
 
     setLoading(true);
-    getArticles({ search: debouncedQuery, limit: 20, status: 'PUBLISHED' })
+    setError('');
+    getArticles({
+      ...(searchText ? { search: searchText } : {}),
+      ...(tag ? { tag } : {}),
+      limit: 20,
+    })
       .then((res) => {
+        if (!isCurrent) return;
         const items = Array.isArray(res) ? res : res?.articles ?? [];
         setArticles(items);
         setTotal(res?.meta?.total ?? items.length);
       })
-      .catch(() => setArticles([]))
-      .finally(() => setLoading(false));
-  }, [debouncedQuery]);
+      .catch((err) => {
+        if (!isCurrent) return;
+        setArticles([]);
+        setTotal(0);
+        setError(err?.message || 'Search is temporarily unavailable. Please try again.');
+      })
+      .finally(() => {
+        if (isCurrent) setLoading(false);
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [debouncedQuery, tag]);
 
   const handleInput = (e) => {
     const val = e.target.value;
-    if (val) setSearchParams({ q: val });
-    else setSearchParams({});
+    setSearchParams({
+      ...(tag ? { tag } : {}),
+      ...(val ? { q: val } : {}),
+    });
   };
 
+  const resultContext = [
+    debouncedQuery.trim() ? `"${debouncedQuery.trim()}"` : '',
+    tag ? `#${tag}` : '',
+  ].filter(Boolean).join(' and ');
+
   return (
-    <div className="max-w-6xl mx-auto px-4 py-10">
+    <>
+      <SEOHead
+        title="Search Daymark"
+        description="Search Daymark's latest reporting and analysis."
+        url={`${window.location.origin}${window.location.pathname}`}
+        robots="noindex,follow"
+      />
+      <div className="max-w-6xl mx-auto px-4 py-10">
       {/* Search bar */}
       <div className="relative max-w-2xl mb-10">
         <Search
@@ -57,12 +97,18 @@ export default function SearchPage() {
         />
       </div>
 
+      {error && (
+        <p className="text-sm text-red-700 mb-6" role="alert">
+          {error}
+        </p>
+      )}
+
       {/* Results summary */}
-      {debouncedQuery && !loading && (
+      {resultContext && !loading && !error && (
         <p className="text-sm text-gray-500 mb-6">
           {total > 0
-            ? `${total} result${total !== 1 ? 's' : ''} for "${debouncedQuery}"`
-            : `No results found for "${debouncedQuery}"`}
+            ? `${total} result${total !== 1 ? 's' : ''} for ${resultContext}`
+            : `No results found for ${resultContext}`}
         </p>
       )}
 
@@ -75,13 +121,14 @@ export default function SearchPage() {
             ))}
       </div>
 
-      {/* Empty — no search yet */}
-      {!debouncedQuery && !loading && (
+      {/* Empty — no search or tag filter yet */}
+      {!debouncedQuery && !tag && !loading && (
         <div className="text-center py-24 text-gray-400">
           <Search size={48} className="mx-auto mb-4 opacity-30" />
           <p className="text-base">Start typing to search all Daymark stories</p>
         </div>
       )}
-    </div>
+      </div>
+    </>
   );
 }

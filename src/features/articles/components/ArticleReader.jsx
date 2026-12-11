@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Clock, Eye, Calendar } from 'lucide-react';
+import { Clock, Calendar } from 'lucide-react';
 import Badge from '../../../components/ui/Badge';
 import ShareBar from './ShareBar';
 import useScrollProgress from '../../../hooks/useScrollProgress';
@@ -22,7 +22,6 @@ export default function ArticleReader({ article }) {
     byline,
     publishedAt,
     readingTimeMinutes,
-    viewCount,
     tags = [],
     isBreaking,
     isFeatured,
@@ -90,12 +89,6 @@ export default function ArticleReader({ article }) {
                 {readingTimeMinutes} min read
               </span>
             )}
-            {viewCount > 0 && (
-              <span className="flex items-center gap-1">
-                <Eye size={12} />
-                {viewCount.toLocaleString()} views
-              </span>
-            )}
           </div>
         </div>
 
@@ -105,6 +98,8 @@ export default function ArticleReader({ article }) {
             <img
               src={featuredImage.publicUrl}
               alt={featuredImage.altText || title}
+              fetchPriority="high"
+              decoding="async"
               className="w-full object-cover rounded-xs max-h-[520px]"
             />
             {featuredImage.caption && (
@@ -203,7 +198,7 @@ function ContentBlock({ block }) {
     case 'image':
       return (
         <figure className="my-8">
-          <img src={block.url} alt={block.alt || ''} className="w-full rounded-xs" />
+          <img src={block.url} alt={block.alt || ''} loading="lazy" decoding="async" className="w-full rounded-xs" />
           {block.caption && (
             <figcaption className="mt-2 text-xs text-center text-gray-400 italic">
               {block.caption}

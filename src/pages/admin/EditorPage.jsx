@@ -25,7 +25,8 @@ const EMPTY_FORM = {
 const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export default function EditorPage() {
-  const { isAdmin } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const isSubmitter = user?.role === 'EDITOR';
   const [searchParams] = useSearchParams();
   const articleId = searchParams.get('id');
   const navigate = useNavigate();
@@ -126,8 +127,10 @@ export default function EditorPage() {
     excerpt: form.excerpt.trim(),
     content: form.content,
     category: form.category,
-    isFeatured: form.isFeatured,
-    isBreaking: form.isBreaking,
+    ...(!isSubmitter && {
+      isFeatured: form.isFeatured,
+      isBreaking: form.isBreaking,
+    }),
     featuredImage: featuredImage?._id ?? undefined,
     status,
   });
@@ -155,7 +158,12 @@ export default function EditorPage() {
             ? 'Article submitted for admin review.'
             : 'Draft saved.'
       );
-      if (!articleId && savedId) {
+      if (isSubmitter && finalStatus === 'IN_REVIEW') {
+        navigate('/newsroom', {
+          replace: true,
+          state: { notice: 'Your article was submitted for review. You can track its status from this page.' },
+        });
+      } else if (!articleId && savedId) {
         navigate(`/newsroom/editor?id=${savedId}`, { replace: true });
       }
     } catch (err) {
@@ -311,24 +319,25 @@ export default function EditorPage() {
         />
       </div>
 
-      {/* Flags */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:gap-6">
-        {[
-          { name: 'isFeatured', label: 'Featured story' },
-          { name: 'isBreaking', label: 'Breaking news' },
-        ].map(({ name, label }) => (
-          <label key={name} className="flex items-center gap-2 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              name={name}
-              checked={form[name]}
-              onChange={handleChange}
-              className="w-4 h-4 accent-[var(--color-savanna)]"
-            />
-            <span className="text-sm text-[var(--color-ink)]">{label}</span>
-          </label>
-        ))}
-      </div>
+      {!isSubmitter && (
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-6">
+          {[
+            { name: 'isFeatured', label: 'Featured story' },
+            { name: 'isBreaking', label: 'Breaking news' },
+          ].map(({ name, label }) => (
+            <label key={name} className="flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                name={name}
+                checked={form[name]}
+                onChange={handleChange}
+                className="w-4 h-4 accent-[var(--color-savanna)]"
+              />
+              <span className="text-sm text-[var(--color-ink)]">{label}</span>
+            </label>
+          ))}
+        </div>
+      )}
 
       {/* Featured image */}
       <div>

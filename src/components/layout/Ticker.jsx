@@ -1,63 +1,62 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { TrendingUp, Flame } from "lucide-react";
+import { Flame } from "lucide-react";
 import { articleApi } from "../../features/articles/services/articleApi.js";
 
 export const Ticker = () => {
     const [breakingNews, setBreakingNews] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [hasError, setHasError] = useState(false);
 
     useEffect(() => {
-        const fetchBreaking = async () => {
-            try {
-                const items = await articleApi.getBreakingNews(4);
-                setBreakingNews(items || []);
-            } catch {
-                // Silently fallback if offline
-            }
-        };
+        let isCurrent = true;
+        articleApi.getBreakingNews(4)
+            .then((items) => {
+                if (isCurrent) setBreakingNews(items || []);
+            })
+            .catch((error) => {
+                console.error("Could not load breaking news.", error);
+                if (isCurrent) setHasError(true);
+            })
+            .finally(() => {
+                if (isCurrent) setLoading(false);
+            });
 
-        fetchBreaking();
+        return () => {
+            isCurrent = false;
+        };
     }, []);
 
-    const marketTickers = [
-        { label: "USD/KES", val: "129.40", change: "-0.15%" },
-        { label: "EUR/USD", val: "1.085", change: "+0.22%" },
-        { label: "BRENT CRUDE", val: "$74.10", change: "+0.85%" },
-        { label: "GOLD", val: "$2,680", change: "+0.45%" }
-    ];
+    const tickerItems = breakingNews.length > 0
+        ? breakingNews
+        : [{
+            title: loading
+                ? "Loading breaking news..."
+                : hasError
+                    ? "Breaking news is temporarily unavailable."
+                    : "No breaking stories right now."
+        }];
 
     const renderTickerContent = (isDuplicate = false) => (
         <div className="ticker-segment" aria-hidden={isDuplicate || undefined}>
-            {breakingNews.length > 0 ? (
-                <Link
-                    to={`/article/${breakingNews[0].slug}`}
-                    className="hover:text-white transition-colors"
-                    tabIndex={isDuplicate ? -1 : undefined}
-                >
-                    {breakingNews[0].title}
-                </Link>
-            ) : (
-                <span className="text-gray-400">
-                    Nairobi Climate Tech Summit announces $1.2B green industrial corridor
-                </span>
-            )}
-
-            <div className="hidden md:flex items-center gap-4 text-[11px] shrink-0 text-gray-400">
-                <span className="inline-flex items-center gap-1 font-medium text-gray-500">
-                    <TrendingUp className="w-3 h-3" /> MARKETS:
-                </span>
-                {marketTickers.map((ticker) => (
-                    <div key={ticker.label} className="flex items-center gap-1.5">
-                        <span className="text-gray-300">{ticker.label}</span>
-                        <span className="text-white font-mono">{ticker.val}</span>
-                        <span
-                            className={ticker.change.startsWith("+") ? "text-emerald-400" : "text-rose-400"}
+            {tickerItems.map((item, index) => (
+                <Fragment key={item._id || `status-${index}`}>
+                    {item.slug ? (
+                        <Link
+                            to={`/article/${item.slug}`}
+                            className="hover:text-white transition-colors"
+                            tabIndex={isDuplicate ? -1 : undefined}
                         >
-                            {ticker.change}
+                            {item.title}
+                        </Link>
+                    ) : (
+                        <span className="text-gray-400" role={isDuplicate ? undefined : "status"}>
+                            {item.title}
                         </span>
-                    </div>
-                ))}
-            </div>
+                    )}
+                    {index < tickerItems.length - 1 && <span aria-hidden="true">·</span>}
+                </Fragment>
+            ))}
         </div>
     );
 
@@ -72,9 +71,9 @@ export const Ticker = () => {
                 </div>
 
                 <div className="ticker-viewport">
-                    <div className="ticker-track">
+                    <div className={`ticker-track${breakingNews.length > 1 ? "" : " ticker-track-static"}`}>
                         {renderTickerContent()}
-                        {renderTickerContent(true)}
+                        {breakingNews.length > 1 && renderTickerContent(true)}
                     </div>
                 </div>
             </div>

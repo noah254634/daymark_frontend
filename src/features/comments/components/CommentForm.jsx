@@ -22,11 +22,13 @@ export default function CommentForm({ articleId, parentCommentId = null, onSucce
   const [errors, setErrors] = useState({});
   const [loading, setLoading] = useState(false);
   const [serverError, setServerError] = useState('');
+  const [submitted, setSubmitted] = useState(false);
 
   const handleChange = (e) => {
     setFields((p) => ({ ...p, [e.target.name]: e.target.value }));
     if (errors[e.target.name]) setErrors((p) => ({ ...p, [e.target.name]: '' }));
     setServerError('');
+    setSubmitted(false);
   };
 
   const validate = () => {
@@ -61,8 +63,9 @@ export default function CommentForm({ articleId, parentCommentId = null, onSucce
       const result = await commentApi.createComment(payload);
       setFields({ body: '', guestName: '', guestEmail: '' });
       onSuccess?.(result);
+      setSubmitted(true);
     } catch (err) {
-      setServerError(err?.response?.data?.message || 'Could not post comment. Try again.');
+      setServerError(err?.message || 'Could not post comment. Try again.');
     } finally {
       setLoading(false);
     }
@@ -126,6 +129,11 @@ export default function CommentForm({ articleId, parentCommentId = null, onSucce
       {serverError && (
         <p className="text-sm text-red-600" role="alert">{serverError}</p>
       )}
+      {submitted && (
+        <p className="text-sm text-green-700" role="status">
+          Comment submitted. It will appear after editorial approval.
+        </p>
+      )}
 
       <div className="flex items-center gap-3">
         <Button type="submit" variant="savanna" disabled={loading}>
@@ -139,7 +147,7 @@ export default function CommentForm({ articleId, parentCommentId = null, onSucce
       </div>
 
       <p className="text-xs text-gray-400">
-        Your comment appears immediately. Please keep the conversation respectful.
+        Comments are reviewed before they appear publicly. Please keep the conversation respectful.
       </p>
     </form>
   );

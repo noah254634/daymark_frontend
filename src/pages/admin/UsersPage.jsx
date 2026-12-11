@@ -5,6 +5,7 @@ import { userApi } from '../../features/users/services/userApi';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 
+const PAGE_SIZE = 50;
 const EMPTY_FORM = {
   name: '',
   email: '',
@@ -18,6 +19,8 @@ const ROLE_OPTIONS = ['JOURNALIST', 'EDITOR', 'ADMIN', 'SUPER_ADMIN'];
 export default function UsersPage() {
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState([]);
+  const [meta, setMeta] = useState(null);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -30,9 +33,13 @@ export default function UsersPage() {
   useEffect(() => {
     let isCurrent = true;
 
-    userApi.getUsers({ limit: 100, sortBy: 'createdAt', order: 'desc' })
+    userApi.getUsers({ page, limit: PAGE_SIZE, sortBy: 'createdAt', order: 'desc' })
       .then((result) => {
-        if (isCurrent) setUsers(Array.isArray(result) ? result : result?.users ?? []);
+        if (!isCurrent) return;
+        const items = Array.isArray(result) ? result : result?.users ?? [];
+        setUsers(items);
+        setMeta(result?.meta ?? items.meta ?? null);
+        setError('');
       })
       .catch((err) => {
         if (isCurrent) setError(err?.message || 'Could not load staff accounts.');
@@ -44,11 +51,19 @@ export default function UsersPage() {
     return () => {
       isCurrent = false;
     };
-  }, []);
+  }, [page]);
 
-  const reloadUsers = async () => {
-    const result = await userApi.getUsers({ limit: 100, sortBy: 'createdAt', order: 'desc' });
-    setUsers(Array.isArray(result) ? result : result?.users ?? []);
+  const reloadUsers = async (targetPage = page) => {
+    setLoading(true);
+    try {
+      const result = await userApi.getUsers({ page: targetPage, limit: PAGE_SIZE, sortBy: 'createdAt', order: 'desc' });
+      const items = Array.isArray(result) ? result : result?.users ?? [];
+      setUsers(items);
+      setMeta(result?.meta ?? items.meta ?? null);
+      setPage(targetPage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const startCreate = () => {
@@ -97,7 +112,7 @@ export default function UsersPage() {
       } else {
         await userApi.createUser(payload);
       }
-      await reloadUsers();
+      await reloadUsers(editingUser ? page : 1);
       startCreate();
     } catch (err) {
       setFormError(err?.message || 'Could not save this staff account.');
@@ -112,7 +127,10 @@ export default function UsersPage() {
     setError('');
     try {
       await userApi.deleteUser(staffUser._id);
-      setUsers((current) => current.filter((entry) => entry._id !== staffUser._id));
+      const remaining = users.filter((entry) => entry._id !== staffUser._id);
+      setUsers(remaining);
+      setMeta((current) => current ? { ...current, total: Math.max(0, current.total - 1) } : current);
+      if (remaining.length === 0 && page > 1) setPage((current) => current - 1);
       if (editingUser?._id === staffUser._id) startCreate();
     } catch (err) {
       setError(err?.message || 'Could not delete this staff account.');
@@ -150,7 +168,7 @@ export default function UsersPage() {
         <section className="bg-white border border-gray-200 rounded-sm overflow-x-auto">
           <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
             <h2 className="font-semibold text-[var(--color-ink)]">Team</h2>
-            <span className="text-xs text-gray-500">{loading ? 'Loading…' : `${users.length} accounts`}</span>
+            <span className="text-xs text-gray-500">{loading ? 'Loading…' : `${(meta?.total ?? users.length).toLocaleString()} accounts`}</span>
           </div>
           {loading ? (
             <div className="p-5 space-y-3">
@@ -218,6 +236,37 @@ export default function UsersPage() {
                 })}
               </tbody>
             </table>
+          )}
+          {!loading && meta && meta.totalPages > 1 && (
+            <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3">
+              <p className="text-xs text-gray-500">Page {meta.page} of {meta.totalPages}</p>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!meta.hasPrevPage}
+                  onClick={() => {
+                    setLoading(true);
+                    setPage((current) => Math.max(1, current - 1));
+                  }}
+                >
+                  Previous
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={!meta.hasNextPage}
+                  onClick={() => {
+                    setLoading(true);
+                    setPage((current) => current + 1);
+                  }}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
           )}
         </section>
 

@@ -16,7 +16,7 @@ function createSessionId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-export function useArticleEngagement(articleId, onMetrics) {
+export function useArticleEngagement(articleId) {
   const [sessionId] = useState(createSessionId);
 
   useEffect(() => {
@@ -63,7 +63,6 @@ export function useArticleEngagement(articleId, onMetrics) {
             ? response.activeSeconds
             : seconds;
           lastAcknowledgedSeconds = Math.max(lastAcknowledgedSeconds, acceptedSeconds);
-          onMetrics?.(articleId, response);
         })
         .catch((error) => {
           if (!hasReportedError) {
@@ -131,10 +130,10 @@ export function useArticleEngagement(articleId, onMetrics) {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('pagehide', handlePageHide);
     };
-  }, [articleId, onMetrics, sessionId]);
+  }, [articleId, sessionId]);
 }
 
-export function ArticleEngagementTracker({ articleId, onMetrics }) {
-  useArticleEngagement(articleId, onMetrics);
+export function ArticleEngagementTracker({ articleId }) {
+  useArticleEngagement(articleId);
   return null;
 }

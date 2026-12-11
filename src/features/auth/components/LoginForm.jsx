@@ -43,7 +43,7 @@ export default function LoginForm() {
         : '/newsroom';
       navigate(destination, { replace: true });
     } catch (err) {
-      setServerError(err?.response?.data?.message || 'Invalid credentials. Please try again.');
+      setServerError(err?.message || 'Invalid credentials. Please try again.');
     } finally {
       setLoading(false);
     }

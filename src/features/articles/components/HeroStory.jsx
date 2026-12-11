@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
-import { Clock, Eye } from "lucide-react";
+import { Clock } from "lucide-react";
 import Badge from "../../../components/ui/Badge.jsx";
 import { formatRelativeTime } from "../../../utils/formatDate.js";
 
 export const HeroStory = ({ article }) => {
     if (!article) return null;
 
-    const { title, slug, excerpt, byline, category, featuredImage, publishedAt, readingTimeMinutes, viewCount, isBreaking } = article;
+    const { title, slug, excerpt, byline, category, featuredImage, publishedAt, readingTimeMinutes, isBreaking } = article;
 
     return (
         <article className="site-hero group">
@@ -17,6 +17,8 @@ export const HeroStory = ({ article }) => {
                         <img
                             src={featuredImage.publicUrl}
                             alt={featuredImage.altText || title}
+                            fetchPriority="high"
+                            decoding="async"
                             className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                         />
                     ) : (
@@ -70,14 +72,6 @@ export const HeroStory = ({ article }) => {
                     </>
                 )}
 
-                {viewCount > 0 && (
-                    <>
-                        <span className="text-gray-300">·</span>
-                        <span className="inline-flex items-center gap-1">
-                            <Eye className="w-3 h-3" /> {viewCount.toLocaleString()}
-                        </span>
-                    </>
-                )}
             </div>
 
             {/* Divider Rule */}

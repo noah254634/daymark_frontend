@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { newsletterApi } from "../../features/newsletter/services/newsletterApi.js";
 import Button from "../ui/Button.jsx";
@@ -13,7 +13,7 @@ export const Footer = () => {
 
         try {
             await newsletterApi.subscribe(email, "FOOTER");
-            setStatus("Subscribed! Check your inbox.");
+            setStatus("Interest recorded. Email delivery is not active yet.");
             setEmail("");
         } catch (err) {
             setStatus(err.message || "Subscription failed. Please try again.");
@@ -58,7 +58,7 @@ export const Footer = () => {
                             The Daymark Dispatch
                         </h3>
                         <p className="text-xs text-gray-400 mb-3">
-                            Essential global analysis delivered to your inbox every morning at 06:00 EAT.
+                            Register your interest in Daymark email updates. Delivery is not active yet, so no email will be sent.
                         </p>
                         <form onSubmit={handleSubscribe} className="space-y-2">
                             <input
@@ -70,9 +70,9 @@ export const Footer = () => {
                                 className="w-full px-3 py-2 text-xs bg-white/5 border border-white/20 rounded-xs text-white placeholder-gray-500 focus:outline-hidden focus:border-[#d96b27]"
                             />
                             <Button variant="savanna" size="sm" type="submit" className="w-full">
-                                Subscribe Free
+                                Register interest
                             </Button>
-                            {status && <p className="text-[11px] text-[#d96b27] mt-1">{status}</p>}
+                            {status && <p className="text-[11px] text-[#d96b27] mt-1" role="status">{status}</p>}
                         </form>
                     </div>
                 </div>
@@ -80,12 +80,9 @@ export const Footer = () => {
                 {/* Bottom Bar */}
                 <div className="footer-rule pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-4">
                     <p>© {new Date().getFullYear()} Daymark News Media Ltd. All rights reserved.</p>
-                    <div className="flex space-x-6">
-                        <a href="#" className="hover:text-gray-300">Privacy Policy</a>
-                        <a href="#" className="hover:text-gray-300">Terms of Service</a>
-                        <a href="#" className="hover:text-gray-300">Editorial Code</a>
-                        <a href="#" className="hover:text-gray-300">Contact Bureaus</a>
-                    </div>
+                    <p className="text-center">
+                        Site policies and contact information are being updated.
+                    </p>
                 </div>
             </div>
         </footer>

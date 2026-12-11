@@ -72,6 +72,8 @@ export const ENDPOINTS = {
     // Newsletter
     NEWSLETTERS: {
         SUBSCRIBE: "/newsletters/subscribe",
-        UNSUBSCRIBE: "/newsletters/unsubscribe"
+        UNSUBSCRIBE: "/newsletters/unsubscribe",
+        BASE: "/newsletters",
+        BY_ID: (id) => `/newsletters/${id}`
     }
 };

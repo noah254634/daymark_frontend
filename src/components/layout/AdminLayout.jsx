@@ -7,6 +7,7 @@ import {
   Image,
   MessageSquare,
   Users,
+  Mail,
   LogOut,
   ChevronRight,
   Newspaper,
@@ -17,8 +18,9 @@ import {
 const NAV_ITEMS = [
   { to: '/newsroom', label: 'Dashboard', icon: <LayoutDashboard size={18} />, end: true },
   { to: '/newsroom/editor', label: 'Article Editor', icon: <FileText size={18} /> },
-  { to: '/newsroom/media', label: 'Media Library', icon: <Image size={18} /> },
-  { to: '/newsroom/moderation', label: 'Moderation', icon: <MessageSquare size={18} /> },
+  { to: '/newsroom/media', label: 'Media Library', icon: <Image size={18} />, hideForEditor: true },
+  { to: '/newsroom/moderation', label: 'Moderation', icon: <MessageSquare size={18} />, adminOnly: true },
+  { to: '/newsroom/subscribers', label: 'Subscribers', icon: <Mail size={18} />, adminOnly: true },
   { to: '/newsroom/users', label: 'Users', icon: <Users size={18} />, adminOnly: true },
 ];
 
@@ -32,7 +34,10 @@ export default function AdminLayout() {
     navigate('/');
   };
 
-  const visibleNav = NAV_ITEMS.filter((item) => !item.adminOnly || isAdmin);
+  const visibleNav = NAV_ITEMS.filter((item) =>
+    (!item.adminOnly || isAdmin) &&
+    (!item.hideForEditor || user?.role !== 'EDITOR')
+  );
 
   return (
     <div className="flex min-h-screen bg-gray-50">

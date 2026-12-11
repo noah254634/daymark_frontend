@@ -186,6 +186,11 @@
   will-change: transform;
 }
 
+.ticker-track-static {
+  width: 100%;
+  animation: none;
+}
+
 .ticker-viewport:hover .ticker-track,
 .ticker-viewport:focus-within .ticker-track {
   animation-play-state: paused;
@@ -468,20 +473,6 @@
 
 .story-card .story-meta {
   color: #737b75;
-}
-
-.radar-panel {
-  border-color: var(--color-line);
-  background: rgba(255, 254, 250, 0.62);
-  box-shadow: 0 12px 30px rgba(23, 35, 31, 0.035);
-}
-
-.radar-panel .radar-heading {
-  border-color: var(--color-line);
-}
-
-.radar-panel .radar-story {
-  border-color: rgba(23, 35, 31, 0.09);
 }
 
 .site-footer {
