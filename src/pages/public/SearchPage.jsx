@@ -81,6 +81,14 @@ export default function SearchPage() {
         robots="noindex,follow"
       />
       <div className="max-w-6xl mx-auto px-4 py-10">
+      <div className="mb-6">
+        <p className="text-xs font-semibold uppercase tracking-widest text-[var(--color-savanna)]">
+          Archive &amp; Topics
+        </p>
+        <h1 className="mt-1 font-serif text-3xl font-bold text-[var(--color-ink)]">
+          Search Daymark
+        </h1>
+      </div>
       {/* Search bar */}
       <div className="relative max-w-2xl mb-10">
         <Search

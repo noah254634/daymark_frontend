@@ -15,10 +15,14 @@ import { Image, Save, Send } from 'lucide-react';
 
 const EMPTY_FORM = {
   title: '',
+  slug: '',
   excerpt: '',
   content: '',
   category: '',
   tags: '',
+  seoMetaTitle: '',
+  seoMetaDescription: '',
+  seoKeywords: '',
   isFeatured: false,
   isBreaking: false,
 };
@@ -33,6 +37,7 @@ export default function EditorPage() {
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [featuredImage, setFeaturedImage] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
   const [categories, setCategories] = useState([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [categoriesError, setCategoriesError] = useState('');
@@ -89,10 +94,14 @@ export default function EditorPage() {
         setCurrentTime(Date.now());
         setForm({
           title: a.title ?? '',
+          slug: a.slug ?? '',
           excerpt: a.excerpt ?? '',
           content: typeof a.content === 'string' ? a.content : JSON.stringify(a.content, null, 2),
           category: a.category?._id ?? a.category ?? '',
           tags: (a.tags ?? []).map((t) => t.name ?? t).join(', '),
+          seoMetaTitle: a.seo?.metaTitle ?? '',
+          seoMetaDescription: a.seo?.metaDescription ?? '',
+          seoKeywords: (a.seo?.keywords ?? []).join(', '),
           isFeatured: a.isFeatured ?? false,
           isBreaking: a.isBreaking ?? false,
         });
@@ -119,23 +128,48 @@ export default function EditorPage() {
     if (!form.excerpt.trim()) errs.excerpt = 'Excerpt is required.';
     if (!form.content.trim()) errs.content = 'Content is required.';
     if (!form.category) errs.category = 'Category is required.';
+    if (form.seoMetaTitle.trim().length > 70) errs.seoMetaTitle = 'SEO title cannot exceed 70 characters.';
+    if (form.seoMetaDescription.trim().length > 170) errs.seoMetaDescription = 'SEO description cannot exceed 170 characters.';
+    if (featuredImage && !featuredImage._id) errs.featuredImage = 'Wait for the image upload to finish before saving.';
     return errs;
   };
 
-  const buildPayload = (status) => ({
-    title: form.title.trim(),
-    excerpt: form.excerpt.trim(),
-    content: form.content,
-    category: form.category,
-    ...(!isSubmitter && {
-      isFeatured: form.isFeatured,
-      isBreaking: form.isBreaking,
-    }),
-    featuredImage: featuredImage?._id ?? undefined,
-    status,
-  });
+  const buildPayload = (status) => {
+    const parsedTags = form.tags
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const parsedKeywords = form.seoKeywords
+      .split(',')
+      .map((k) => k.trim())
+      .filter(Boolean);
+
+    return {
+      title: form.title.trim(),
+      ...(form.slug.trim() ? { slug: form.slug.trim() } : {}),
+      excerpt: form.excerpt.trim(),
+      content: form.content,
+      category: form.category,
+      tags: parsedTags,
+      ...(!isSubmitter && {
+        isFeatured: form.isFeatured,
+        isBreaking: form.isBreaking,
+        seo: {
+          metaTitle: form.seoMetaTitle.trim(),
+          metaDescription: form.seoMetaDescription.trim(),
+          keywords: parsedKeywords,
+        },
+      }),
+      featuredImage: featuredImage?._id ?? null,
+      status,
+    };
+  };
 
   const save = async (status = 'DRAFT') => {
+    if (imageUploading) {
+      setServerError('Please wait for the featured image upload to finish.');
+      return;
+    }
     const errs = validate();
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setSaving(true);
@@ -209,13 +243,13 @@ export default function EditorPage() {
           {articleId ? 'Edit Article' : 'New Article'}
         </h1>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
-          <Button type="button" variant="outline" onClick={() => save('DRAFT')} disabled={saving} className="justify-center">
+          <Button type="button" variant="outline" onClick={() => save('DRAFT')} disabled={saving || imageUploading} className="justify-center">
             <Save size={15} className="mr-1.5" />
-            {saving ? 'Saving…' : 'Save Draft'}
+            {saving ? 'Saving…' : imageUploading ? 'Uploading image…' : 'Save Draft'}
           </Button>
-          <Button type="button" variant="savanna" onClick={submitArticle} disabled={saving} className="justify-center">
+          <Button type="button" variant="savanna" onClick={submitArticle} disabled={saving || imageUploading} className="justify-center">
             <Send size={15} className="mr-1.5" />
-            {isAdmin ? 'Publish' : 'Submit for review'}
+            {imageUploading ? 'Uploading image…' : isAdmin ? 'Publish' : 'Submit for review'}
           </Button>
         </div>
       </div>
@@ -319,6 +353,83 @@ export default function EditorPage() {
         />
       </div>
 
+      {/* URL Slug */}
+      <Input
+        label="URL Slug (optional)"
+        name="slug"
+        value={form.slug}
+        onChange={handleChange}
+        placeholder="auto-generated-from-headline"
+        helperText="Lowercase words separated by hyphens. Leave blank to generate automatically."
+      />
+
+      {!isSubmitter && (
+        <section className="bg-white border border-gray-200 rounded-sm p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 className="font-serif text-base font-semibold text-[var(--color-ink)]">
+              Search &amp; Social SEO
+            </h2>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Customize how this story appears in Google Search and social cards. Defaults to headline and excerpt if left blank.
+            </p>
+          </div>
+
+          <Input
+            label={`SEO Title (${form.seoMetaTitle.length}/70)`}
+            name="seoMetaTitle"
+            maxLength={70}
+            value={form.seoMetaTitle}
+            onChange={handleChange}
+            error={errors.seoMetaTitle}
+            placeholder={form.title || 'Concise headline for search engines…'}
+          />
+
+          <div>
+            <label htmlFor="seoMetaDescription" className="text-sm font-medium text-[var(--color-ink)]">
+              Meta Description ({form.seoMetaDescription.length}/170)
+            </label>
+            <textarea
+              id="seoMetaDescription"
+              name="seoMetaDescription"
+              rows={2}
+              maxLength={170}
+              value={form.seoMetaDescription}
+              onChange={handleChange}
+              placeholder={form.excerpt || 'Compelling summary for search snippets…'}
+              className={`mt-1 w-full border rounded-xs px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-hidden focus:ring-2 focus:ring-[var(--color-savanna)] resize-y ${
+                errors.seoMetaDescription ? 'border-red-500' : 'border-gray-300'
+              }`}
+            />
+            {errors.seoMetaDescription && (
+              <p className="text-xs text-red-600 mt-1">{errors.seoMetaDescription}</p>
+            )}
+          </div>
+
+          <Input
+            label="SEO Keywords (comma-separated)"
+            name="seoKeywords"
+            value={form.seoKeywords}
+            onChange={handleChange}
+            placeholder="kenya economy, central bank, east africa trade"
+          />
+
+          <div className="bg-gray-50 border border-gray-200 rounded-xs p-3 space-y-1">
+            <p className="text-[11px] uppercase tracking-wider text-gray-400 font-semibold">
+              Search Preview
+            </p>
+            <p className="text-sm font-medium text-blue-700 truncate">
+              {(form.seoMetaTitle || form.title || 'Article headline').trim()} | Daymark
+            </p>
+            <p className="text-xs text-green-700 truncate">
+              /article/{form.slug.trim() || 'your-story-slug'}
+            </p>
+            <p className="text-xs text-gray-600 line-clamp-2">
+              {(form.seoMetaDescription || form.excerpt || 'Your story summary appears here.').trim()}
+            </p>
+          </div>
+        </section>
+      )}
+
       {!isSubmitter && (
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-6">
           {[
@@ -368,14 +479,20 @@ export default function EditorPage() {
             </button>
           </div>
         ) : (
-          <R2Uploader onUploaded={setFeaturedImage} label="Upload featured image" />
+          <R2Uploader
+            onUploaded={setFeaturedImage}
+            onUploadStateChange={setImageUploading}
+            label="Upload featured image"
+          />
         )}
+        {errors.featuredImage && <p className="mt-1 text-xs text-red-600">{errors.featuredImage}</p>}
       </div>
 
       <MediaPickerModal
         isOpen={showMediaPicker}
         onClose={() => setShowMediaPicker(false)}
         onSelect={(m) => { setFeaturedImage(m); setShowMediaPicker(false); }}
+        onUploadStateChange={setImageUploading}
       />
     </div>
   );

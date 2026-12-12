@@ -65,35 +65,78 @@ export default function ArticlePage() {
 
   const title = article.seo?.metaTitle || article.title;
   const description = article.seo?.metaDescription || article.excerpt;
-  const url = `${window.location.origin}${location.pathname}`;
-  const image = article.featuredImage?.publicUrl;
+  const origin = window.location.origin;
+  const url = `${origin}${location.pathname}`;
+  const image = article.featuredImage?.publicUrl || `${origin}/og-default.png`;
+  const imageAlt = article.featuredImage?.altText || article.title;
+  const byline = article.byline || 'Daymark Editorial';
+  const tagNames = (article.tags || []).map((tag) => tag.name || tag).filter(Boolean);
+  const keywordList = [...new Set([...(article.seo?.keywords || []), ...tagNames])];
+  const keywords = keywordList.join(', ');
+
+  const breadcrumbs = [
+    { name: 'Home', url: `${origin}/` },
+    ...(article.category?.slug
+      ? [{ name: article.category.name, url: `${origin}/category/${article.category.slug}` }]
+      : []),
+    { name: article.title, url },
+  ];
 
   return (
     <>
       <SEOHead
         title={`${title} | Daymark`}
         description={description}
+        keywords={keywords || undefined}
         url={url}
         image={image}
+        imageAlt={imageAlt}
         type="article"
-        structuredData={{
-          '@context': 'https://schema.org',
-          '@type': 'NewsArticle',
-          headline: article.title,
-          description,
-          mainEntityOfPage: url,
-          datePublished: article.publishedAt,
-          dateModified: article.updatedAt || article.publishedAt,
-          author: {
-            '@type': 'Person',
-            name: article.byline || 'Daymark Editorial',
+        robots="index,follow,max-image-preview:large"
+        publishedTime={article.publishedAt}
+        modifiedTime={article.updatedAt || article.publishedAt}
+        section={article.category?.name}
+        articleTags={tagNames}
+        structuredData={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'NewsArticle',
+            headline: article.title,
+            description,
+            mainEntityOfPage: {
+              '@type': 'WebPage',
+              '@id': url,
+            },
+            datePublished: article.publishedAt,
+            dateModified: article.updatedAt || article.publishedAt,
+            ...(article.category?.name ? { articleSection: article.category.name } : {}),
+            ...(keywords ? { keywords } : {}),
+            author: {
+              '@type': byline === 'Daymark Editorial' ? 'Organization' : 'Person',
+              name: byline,
+            },
+            publisher: {
+              '@type': 'NewsMediaOrganization',
+              name: 'Daymark',
+              url: `${origin}/`,
+              logo: {
+                '@type': 'ImageObject',
+                url: `${origin}/logo.png`,
+              },
+            },
+            image: [image],
           },
-          publisher: {
-            '@type': 'Organization',
-            name: 'Daymark',
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BreadcrumbList',
+            itemListElement: breadcrumbs.map((item, index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              name: item.name,
+              item: item.url,
+            })),
           },
-          ...(image ? { image: [image] } : {}),
-        }}
+        ]}
       />
       <ArticleEngagementTracker
         key={`${article._id}:${location.key}`}

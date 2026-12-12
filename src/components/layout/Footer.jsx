@@ -80,9 +80,12 @@ export const Footer = () => {
                 {/* Bottom Bar */}
                 <div className="footer-rule pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-gray-500 gap-4">
                     <p>© {new Date().getFullYear()} Daymark News Media Ltd. All rights reserved.</p>
-                    <p className="text-center">
-                        Site policies and contact information are being updated.
-                    </p>
+                    <div className="flex flex-wrap items-center justify-center gap-4">
+                        <Link to="/about" className="hover:text-white transition-colors">About</Link>
+                        <Link to="/editorial-policy" className="hover:text-white transition-colors">Editorial Standards</Link>
+                        <Link to="/contact" className="hover:text-white transition-colors">Contact</Link>
+                        <a href="/rss.xml" className="hover:text-white transition-colors">RSS Feed</a>
+                    </div>
                 </div>
             </div>
         </footer>

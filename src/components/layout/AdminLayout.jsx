@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/context/AuthContext';
+import SEOHead from '../SEOHead';
 import {
   LayoutDashboard,
   FileText,
@@ -40,7 +41,14 @@ export default function AdminLayout() {
   );
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <>
+      <SEOHead
+        title="Newsroom CMS | Daymark"
+        description="Daymark editorial newsroom workspace."
+        url={null}
+        robots="noindex,nofollow"
+      />
+      <div className="flex min-h-screen bg-gray-50">
       {/* Desktop sidebar */}
       <aside className="hidden md:flex w-64 shrink-0 bg-[var(--color-ink)] text-white flex-col">
         {/* Brand */}
@@ -196,5 +204,6 @@ export default function AdminLayout() {
         </main>
       </div>
     </div>
+    </>
   );
 }

@@ -98,6 +98,8 @@ export default function ArticleReader({ article }) {
             <img
               src={featuredImage.publicUrl}
               alt={featuredImage.altText || title}
+              width={featuredImage.width || undefined}
+              height={featuredImage.height || undefined}
               fetchPriority="high"
               decoding="async"
               className="w-full object-cover rounded-xs max-h-[520px]"

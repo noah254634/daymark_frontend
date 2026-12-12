@@ -3,6 +3,7 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Input from '../../../components/ui/Input';
 import Button from '../../../components/ui/Button';
+import SEOHead from '../../../components/SEOHead';
 
 export default function LoginForm() {
   const { login } = useAuth();
@@ -50,7 +51,14 @@ export default function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--color-paper)] px-4">
+    <>
+      <SEOHead
+        title="Newsroom Sign In | Daymark"
+        description="Sign in to access the Daymark Newsroom."
+        url={null}
+        robots="noindex,nofollow"
+      />
+      <div className="min-h-screen flex items-center justify-center bg-[var(--color-paper)] px-4">
       <div className="w-full max-w-md">
         {/* Masthead-style header */}
         <div className="text-center mb-10">
@@ -119,5 +127,6 @@ export default function LoginForm() {
         </div>
       </div>
     </div>
+    </>
   );
 }

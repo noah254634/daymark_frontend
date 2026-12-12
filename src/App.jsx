@@ -14,6 +14,7 @@ const ArticlePage = lazy(() => import('./pages/public/ArticlePage'));
 const AuthorPage = lazy(() => import('./pages/public/AuthorPage'));
 const CategoryPage = lazy(() => import('./pages/public/CategoryPage'));
 const SearchPage = lazy(() => import('./pages/public/SearchPage'));
+const EditorialInfoPage = lazy(() => import('./pages/public/EditorialInfoPage'));
 const NotFoundPage = lazy(() => import('./pages/public/NotFoundPage'));
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
 const EditorPage = lazy(() => import('./pages/admin/EditorPage'));
@@ -61,6 +62,9 @@ export default function App() {
             <Route path="author/:slug" element={<RouteLoader><AuthorPage /></RouteLoader>} />
             <Route path="category/:slug" element={<RouteLoader><CategoryPage /></RouteLoader>} />
             <Route path="search" element={<RouteLoader><SearchPage /></RouteLoader>} />
+            <Route path="about" element={<RouteLoader><EditorialInfoPage pageKey="about" /></RouteLoader>} />
+            <Route path="editorial-policy" element={<RouteLoader><EditorialInfoPage pageKey="editorial-policy" /></RouteLoader>} />
+            <Route path="contact" element={<RouteLoader><EditorialInfoPage pageKey="contact" /></RouteLoader>} />
             <Route path="*" element={<RouteLoader><NotFoundPage /></RouteLoader>} />
           </Route>
 

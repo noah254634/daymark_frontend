@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { getCategoryByIdOrSlug, getCategoryArticles } from '../../features/categories/services/categoryApi';
 import ArticleCard from '../../features/articles/components/ArticleCard';
 import { ArticleCardSkeleton } from '../../components/ui/Skeleton';
@@ -9,6 +9,7 @@ import NotFoundPage from './NotFoundPage';
 
 export default function CategoryPage() {
   const { slug } = useParams();
+  const location = useLocation();
 
   const [category, setCategory] = useState(null);
   const [articles, setArticles] = useState([]);
@@ -76,13 +77,36 @@ export default function CategoryPage() {
         <SEOHead
           title={`${category.name} News | Daymark`}
           description={category.description || `The latest reporting and analysis in ${category.name} from Daymark.`}
-          url={`${window.location.origin}${window.location.pathname}`}
-          structuredData={{
-            '@context': 'https://schema.org',
-            '@type': 'CollectionPage',
-            name: `${category.name} News`,
-            description: category.description || `The latest reporting and analysis in ${category.name} from Daymark.`,
-          }}
+          url={`${window.location.origin}${location.pathname}`}
+          image={category.image?.publicUrl}
+          imageAlt={category.image?.altText || `${category.name} — Daymark`}
+          structuredData={[
+            {
+              '@context': 'https://schema.org',
+              '@type': 'CollectionPage',
+              name: `${category.name} News`,
+              description: category.description || `The latest reporting and analysis in ${category.name} from Daymark.`,
+              url: `${window.location.origin}${location.pathname}`,
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                {
+                  '@type': 'ListItem',
+                  position: 1,
+                  name: 'Home',
+                  item: `${window.location.origin}/`,
+                },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: category.name,
+                  item: `${window.location.origin}${location.pathname}`,
+                },
+              ],
+            },
+          ]}
         />
       )}
       <div className="max-w-6xl mx-auto px-4 py-10">

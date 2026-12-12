@@ -13,7 +13,7 @@ import { Check } from 'lucide-react';
  * @param {function} onClose
  * @param {function} onSelect - called with selected media record
  */
-export default function MediaPickerModal({ isOpen, onClose, onSelect }) {
+export default function MediaPickerModal({ isOpen, onClose, onSelect, onUploadStateChange }) {
   const [tab, setTab] = useState('library'); // 'library' | 'upload'
   const [media, setMedia] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -77,7 +77,10 @@ export default function MediaPickerModal({ isOpen, onClose, onSelect }) {
       </div>
 
       {tab === 'upload' ? (
-        <R2Uploader onUploaded={handleUploaded} />
+        <R2Uploader
+          onUploaded={handleUploaded}
+          onUploadStateChange={onUploadStateChange}
+        />
       ) : (
         <>
           {/* Grid */}

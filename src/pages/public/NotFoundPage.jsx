@@ -10,7 +10,7 @@ export default function NotFoundPage({ story = false }) {
       <SEOHead
         title={`${title} | Daymark`}
         description="The page you requested could not be found."
-        url={`${window.location.origin}${window.location.pathname}`}
+        url={null}
         robots="noindex,follow"
       />
       <section className="max-w-3xl mx-auto px-4 py-20 text-center">

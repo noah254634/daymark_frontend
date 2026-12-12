@@ -8,6 +8,7 @@ import { UploadCloud, CheckCircle, AlertCircle, X } from 'lucide-react';
  */
 export default function R2Uploader({
   onUploaded,
+  onUploadStateChange,
   accept = 'image/*',
   maxSizeMB = 20,
   label = 'Upload image',
@@ -43,17 +44,20 @@ export default function R2Uploader({
 
       setState('uploading');
       setProgress(0);
+      onUploadStateChange?.(true);
 
       try {
         const media = await uploadFile(file, (pct) => setProgress(pct));
         setState('success');
         onUploaded?.(media);
       } catch (err) {
-        setErrorMsg(err?.response?.data?.message || 'Upload failed. Please try again.');
+        setErrorMsg(err?.response?.data?.message || err?.message || 'Upload failed. Please try again.');
         setState('error');
+      } finally {
+        onUploadStateChange?.(false);
       }
     },
-    [maxSizeMB, onUploaded]
+    [maxSizeMB, onUploaded, onUploadStateChange]
   );
 
   const handleInputChange = (e) => {
