@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Clock, Calendar } from 'lucide-react';
 import Badge from '../../../components/ui/Badge';
 import ShareBar from './ShareBar';
+import MarkdownContent from './MarkdownContent';
 import useScrollProgress from '../../../hooks/useScrollProgress';
 import { formatDate, formatRelativeTime } from '../../../utils/formatDate';
 
@@ -145,14 +146,7 @@ function ArticleBody({ content }) {
 
   // Plain string — render as paragraphs
   if (typeof content === 'string') {
-    return content
-      .split(/\r?\n(?:[ \t]*\r?\n)+/)
-      .filter(Boolean)
-      .map((para, i) => (
-        <p key={i} className="mb-4 leading-relaxed">
-          {para}
-        </p>
-      ));
+    return <MarkdownContent content={content} />;
   }
 
   // Array of content blocks (structured editor output)

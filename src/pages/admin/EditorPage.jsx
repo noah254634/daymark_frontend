@@ -11,6 +11,7 @@ import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import R2Uploader from '../../features/media/components/R2Uploader';
 import MediaPickerModal from '../../features/media/components/MediaPickerModal';
+import MarkdownContent from '../../features/articles/components/MarkdownContent';
 import { Image, Save, Send } from 'lucide-react';
 
 const EMPTY_FORM = {
@@ -47,6 +48,7 @@ export default function EditorPage() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
   const [showMediaPicker, setShowMediaPicker] = useState(false);
+  const [contentView, setContentView] = useState('write');
   const [articleMetadata, setArticleMetadata] = useState(null);
   const [currentTime, setCurrentTime] = useState(0);
   const editExpiresAt = articleMetadata?.publishedAt
@@ -291,21 +293,72 @@ export default function EditorPage() {
 
       {/* Content */}
       <div>
-        <label htmlFor="article-content" className="text-sm font-medium text-[var(--color-ink)]">
-          Body Content <span className="block sm:inline text-xs text-gray-400">(plain text; blank lines separate paragraphs and are preserved)</span>
-        </label>
+        <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            {contentView === 'write' ? (
+              <label htmlFor="article-content" className="text-sm font-medium text-[var(--color-ink)]">
+                Body Content
+              </label>
+            ) : (
+              <p className="text-sm font-medium text-[var(--color-ink)]">Body Content</p>
+            )}
+            <p className="mt-0.5 text-xs text-gray-500">
+              Use Markdown to structure your story. Preview it before publishing.
+            </p>
+          </div>
+          <div className="inline-flex rounded border border-[var(--color-line)] bg-white p-1" aria-label="Article content view">
+            {['write', 'preview'].map((view) => (
+              <button
+                key={view}
+                type="button"
+                onClick={() => setContentView(view)}
+                aria-pressed={contentView === view}
+                className={`rounded px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
+                  contentView === view
+                    ? 'bg-[var(--color-ink)] text-white'
+                    : 'text-gray-600 hover:bg-gray-100'
+                }`}
+              >
+                {view}
+              </button>
+            ))}
+          </div>
+        </div>
         {errors.content && <p className="text-xs text-red-600 mt-0.5">{errors.content}</p>}
-        <textarea
-          id="article-content"
-          name="content"
-          rows={14}
-          value={form.content}
-          onChange={handleChange}
-          placeholder="Write your article here…"
-          className={`cms-writing-area mt-1 w-full min-h-64 border rounded-xs px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-hidden focus:ring-2 focus:ring-[var(--color-savanna)] resize-y ${
-            errors.content ? 'border-red-500' : 'border-gray-300'
-          }`}
-        />
+        {contentView === 'write' ? (
+          <textarea
+            id="article-content"
+            name="content"
+            rows={14}
+            value={form.content}
+            onChange={handleChange}
+            placeholder={'Start with a strong opening paragraph…\n\n## Add a section heading\n\nWrite your paragraphs here.'}
+            aria-describedby="markdown-guide"
+            className={`cms-writing-area mt-1 w-full min-h-64 border rounded-xs px-3 py-2 text-sm text-[var(--color-ink)] focus:outline-hidden focus:ring-2 focus:ring-[var(--color-savanna)] resize-y ${
+              errors.content ? 'border-red-500' : 'border-gray-300'
+            }`}
+          />
+        ) : (
+          <div className="article-preview mt-1 min-h-64 rounded border border-[var(--color-line)] bg-[#fffefa] px-5 py-6 sm:px-8 sm:py-8">
+            {form.title.trim() && <h1>{form.title}</h1>}
+            {form.excerpt.trim() && <p className="article-preview-deck">{form.excerpt}</p>}
+            {form.content.trim() ? (
+              <div className="article-body">
+                <MarkdownContent content={form.content} />
+              </div>
+            ) : (
+              <p className="text-sm text-gray-400">Your article preview will appear here as you write.</p>
+            )}
+          </div>
+        )}
+        <div id="markdown-guide" className="markdown-guide mt-3 flex flex-wrap gap-x-4 gap-y-2 rounded border border-[var(--color-line)] bg-white/70 px-3 py-2.5 text-xs text-gray-600">
+          <span><code># Heading</code> Main section</span>
+          <span><code>## Heading</code> Subsection</span>
+          <span><code>**text**</code> Bold</span>
+          <span><code>*text*</code> Italic</span>
+          <span><code>&gt; quote</code> Pull quote</span>
+          <span><code>- item</code> Bulleted list</span>
+        </div>
       </div>
 
       {/* Meta row */}
