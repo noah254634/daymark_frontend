@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/rss.xml",
+      "destination": "https://daymark-backend-x7x4.onrender.com/rss.xml"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
